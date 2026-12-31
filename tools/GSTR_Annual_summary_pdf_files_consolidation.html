@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GSTR Annual Consolidation Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182230;
+      --muted: #617064;
+      --line: #e3e8e5;
+      --surface: #ffffff;
+      --canvas: #f4f6f9;
+      --accent: #1d6b52;
+      --accent-dark: #15543f;
+      --accent-soft: #f0f7f3;
+      --navy: #14251f;
+      --green: #1d6b52;
+      --red: #b42318;
+      --amber-bg: #fff8e6;
+      --amber-ink: #7a5200;
+      --shadow: 0 8px 26px rgba(22, 51, 39, 0.08);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-size: 14px; }
+
+    header {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 34px 28px 0;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 30px;
+      color: #576577;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 35px;
+      height: 35px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 0;
+      color: #14251f;
+      font-size: clamp(29px, 4vw, 42px);
+      line-height: 1.08;
+      letter-spacing: -.045em;
+      text-align: left;
+    }
+
+    header p.lede {
+      max-width: 730px;
+      margin: 13px 0 25px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    header p.lede strong { color: #253a30; }
+
+    header .notice, .privacy {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin: 0 0 22px;
+      padding: 14px 16px;
+      border: 1px solid #dce9e2;
+      border-radius: 12px;
+      background: #f0f7f3;
+      color: #345c48;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    main { width: min(1180px, calc(100% - 32px)); margin: 0 auto 44px; }
+
+    .card {
+      margin-bottom: 20px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 { margin: 0; font-size: 18px; color: var(--ink); }
+    .intro { margin: 7px 0 18px; color: var(--muted); line-height: 1.55; }
+
+    .drop-zone {
+      display: grid;
+      min-height: 176px;
+      place-items: center;
+      padding: 22px;
+      border: 1.5px dashed #b9ccc1;
+      border-radius: 13px;
+      background: #fbfdfb;
+      text-align: center;
+      transition: border-color .15s, background .15s;
+    }
+    .drop-zone:hover, .drop-zone.dragging { border-color: var(--accent); background: #f0f7f3; }
+    .drop-zone:focus-within { outline: 3px solid rgb(29 107 82 / 30%); outline-offset: 2px; }
+    .drop-zone strong { display: block; margin-bottom: 6px; font-size: 16px; }
+    .drop-zone p { margin: 0 0 14px; color: var(--muted); }
+    input[type="file"] { display: none; }
+
+    button, .browse-button {
+      display: inline-flex;
+      min-height: 40px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 20px;
+      border: 0;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      text-decoration: none;
+      transition: background .15s, transform .15s;
+    }
+    button:hover:not(:disabled), .browse-button:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    button.secondary { border: 1px solid #c9d3e0; background: #fff; color: #34443a; }
+    button.secondary:hover:not(:disabled) { background: #f4f6f4; }
+
+    .privacy { margin: 16px 0 0; align-items: flex-start; gap: 9px; }
+    .privacy svg { flex: 0 0 18px; margin-top: 1px; }
+    .hint { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+    .file-list { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
+    .file-list li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfb; overflow-wrap: anywhere; }
+    .file-status { flex: 0 0 auto; color: var(--muted); }
+    .file-status.error { color: var(--red); }
+    .file-status.success { color: var(--green); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .toolbar-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 18px; }
+
+    .status { min-height: 22px; margin: 14px 0 0; color: var(--muted); }
+    .status.error { color: var(--red); }
+    .status.success { color: var(--green); }
+
+    .summary { display: flex; flex-wrap: wrap; gap: 10px; margin: 17px 0; }
+    .badge {
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      background: #fcfdfc;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .table-wrap { overflow: auto; max-height: 560px; border: 1px solid var(--line); border-radius: 10px; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; font-variant-numeric: tabular-nums; }
+    th, td { padding: 10px 12px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { position: sticky; z-index: 1; top: 0; background: var(--navy); color: #e8eef6; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    tbody tr:nth-child(even) td { background: #f9fbfa; }
+    tbody tr:hover td { background: var(--accent-soft); }
+    tr:last-child td { border-bottom: 0; }
+    td.num { text-align: right; white-space: nowrap; }
+
+    .rcm-title { margin: 22px 0 10px; font-size: 15px; color: #14251f; }
+    .empty { padding: 32px; border: 1px dashed #d4cfc2; border-radius: 10px; color: var(--muted); text-align: center; line-height: 1.5; }
+    .note { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    .howto { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow); }
+    .howto > summary { display: flex; align-items: center; gap: 10px; padding: 15px 20px; cursor: pointer; list-style: none; color: #1e4834; font-weight: 700; }
+    .howto > summary::-webkit-details-marker { display: none; }
+    .howto > summary::before { content: "\25B8"; color: var(--accent); transition: transform .15s; }
+    .howto[open] > summary::before { transform: rotate(90deg); }
+    .howto-body { padding: 2px 22px 20px; border-top: 1px solid #edf1ee; color: #35463c; font-size: 14px; line-height: 1.6; }
+    .howto-body h3 { margin: 20px 0 6px; color: #14251f; font-size: 15px; }
+    .howto-body ol, .howto-body ul { margin: 6px 0 6px 20px; padding: 0; }
+    .howto-body li { margin: 3px 0; }
+    .howto-body code { padding: 1px 6px; border-radius: 5px; background: #eef3f0; font-size: 12.5px; }
+    .howto-body .tip { margin: 10px 0; padding: 9px 12px; border: 1px solid #f0e0b0; border-radius: 10px; background: #fff8e6; }
+
+    footer { margin-top: 18px; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; }
+
+    @media (max-width: 760px) {
+      header { padding: 23px 16px 0; }
+      main { width: calc(100% - 32px); }
+      .topline { margin-bottom: 18px; }
+      .card { padding: 16px; }
+      .file-list li { display: block; }
+      .file-status { display: block; margin-top: 4px; }
+      .toolbar-actions { width: 100%; }
+      .toolbar-actions button { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="topline"><span class="mark">GST</span> GST Compliance Suite</div>
+    <h1>GSTR Annual Consolidation Dashboard</h1>
+    <p class="lede">Combine annual <strong>GSTR-3B</strong> and <strong>GSTR-1 / GSTR-1A</strong> PDF summaries into one Excel workbook with reconciliations and a summary of differences.</p>
+    <div class="notice"><span aria-hidden="true">●</span><div><strong>Private and local.</strong> PDF files are processed only in this browser. No return data is uploaded or stored on a server.</div></div>
+  </header>
+
+  <main class="page">
+    <details class="howto" id="howto">
+      <summary>How to use this tool (portal downloads and output guide)</summary>
+      <div class="howto-body">
+        <h3>Step 1: Download the annual summaries from the GST portal</h3>
+        <ol>
+          <li>Log in to the GST portal and open <code>Services &gt; Returns &gt; Annual Return</code>, then select the required financial year and click <strong>Search</strong>.</li>
+          <li>On the <strong>GSTR-9</strong> tab, use the download options for the yearly summaries (the button names may differ slightly on the portal).</li>
+          <li>Download the <strong>GSTR-3B summary</strong> for the financial year as a PDF.</li>
+          <li>Download the <strong>GSTR-1 / GSTR-1A summary</strong> for the same financial year as a PDF. The file should be the consolidated summary of GSTR-1 and GSTR-1A.</li>
+          <li>Repeat for each GSTIN and financial year you want to consolidate.</li>
+        </ol>
+        <div class="tip"><strong>Important:</strong> PDFs must contain selectable text; scanned or image-only PDFs need OCR before upload. Use both the GSTR-3B and GSTR-1/1A summaries of each GSTIN and year so the reconciliations can be prepared.</div>
+
+        <h3>Step 2: Upload the PDFs</h3>
+        <ol>
+          <li>Drag and drop the PDFs into the upload area, or use <strong>Browse files</strong>.</li>
+          <li>Files of different GSTINs and financial years can be processed together. The workbook separates data by GSTIN and financial year.</li>
+          <li>Processing is automatic. Review any unread or unpaired file messages before export.</li>
+        </ol>
+
+        <h3>Step 3: Review and export</h3>
+        <ol>
+          <li>Check the consolidation preview, including the 3B vs GSTR-1/1A and RCM reconciliations.</li>
+          <li>Click <strong>Download Excel workbook</strong>. Summary of Differences is the first sheet and lists only the differences of all checks.</li>
+        </ol>
+        <div class="tip"><strong>Review first:</strong> always compare the downloaded output with the filed GST portal returns before using it for reporting or compliance.</div>
+      </div>
+    </details>
+
+    <section class="card" aria-labelledby="upload-title">
+      <h2 id="upload-title">1. Add annual return PDFs</h2>
+      <p class="intro">Select one or more GSTR-3B and GSTR-1 / GSTR-1A annual summary PDFs. Choose multiple files for one or more GSTINs and financial years.</p>
+      <div class="drop-zone" id="drop-zone">
+        <div>
+          <strong>Drop your GST return PDFs here</strong>
+          <p>Or browse to select multiple PDF files at once.</p>
+          <label class="browse-button" for="pdf-files">Browse files</label>
+          <input id="pdf-files" type="file" accept="application/pdf,.pdf" multiple>
+        </div>
+      </div>
+      <div class="privacy">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M12 3 4.5 6v5.5c0 4.7 3.2 8.6 7.5 9.5 4.3-.9 7.5-4.8 7.5-9.5V6L12 3Z" stroke="currentColor" stroke-width="1.8"/>
+          <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Files are read and processed locally in your browser. No report data is uploaded.</span>
+      </div>
+      <p class="hint">Text-based PDF summaries are supported. Scanned/image-only PDFs need OCR and cannot be read here. An internet connection is required to load the PDF reader and Excel writer; report data stays on this device.</p>
+      <ul class="file-list" id="file-list" aria-live="polite"></ul>
+      <div id="status" class="status" role="status" aria-live="polite">Select your GSTR-3B and GSTR-1 / GSTR-1A PDF files to begin.</div>
+    </section>
+
+    <section class="card" aria-labelledby="preview-title">
+      <div class="toolbar">
+        <div>
+          <h2 id="preview-title">2. Review and export</h2>
+          <p class="intro" style="margin-bottom:0">Review the extracted GSTINs and totals, then export the complete workbook.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button id="export-button" type="button" disabled>Download Excel workbook</button>
+          <button id="clear-button" class="secondary" type="button" disabled>Clear files</button>
+        </div>
+      </div>
+      <div id="preview" style="margin-top:16px">
+        <p class="empty">The extracted GSTINs and totals will appear here after the files are read.</p>
+      </div>
+      <p class="note">The Excel workbook contains seven sheets: Summary of Differences (first sheet; lists only the differences, ignoring rounding up to 1 and -1, plus negative amounts in GSTR-3B Table 4 and Table 6.1, under the heading of each check), GSTR3B Details, GSTR1+1A Liability, GSTR1+1A Breakup, Reconciliation, HSN vs Liability, and RCM Reconciliation. The breakup includes all main-table totals and a headwise-to-bottom Total Liability check. Variance is calculated as GSTR-3B less GSTR-1/1A. HSN vs Liability compares the Table 12 total with the bottom Total Liability. The RCM Reconciliation compares GSTR-3B Table 3.1(d) with Table 4A(2) plus Table 4A(3) (tax amounts only).</p>
+    </section>
+
+    <footer>GSTR-3B and GSTR-1 / GSTR-1A annual summary PDFs with selectable text are supported. Scanned or image-only PDFs need OCR before upload.</footer>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const PDFJS_VERSION = "3.11.174";
+      const TAX_FIELDS = ["Taxable value", "Integrated tax", "Central tax", "State/UT tax", "Cess"];
+      const detailsHeaders = [
+        "Financial year", "GSTIN", "Name", "Table", "Description",
+        "Taxable value", "Integrated tax", "Central tax", "State/UT tax", "Cess",
+        "Inter-state supplies", "Intra-state supplies", "Tax payable",
+        "ITC paid - Integrated tax", "ITC paid - Central tax", "ITC paid - State/UT tax", "ITC paid - Cess",
+        "Tax paid in cash", "Interest paid in cash", "Late fee paid in cash"
+      ];
+      const liabilityHeaders = [
+        "Financial year", "GSTIN", "Name",
+        "Total Liability - Taxable value", "Total Liability - Integrated tax",
+        "Total Liability - Central tax", "Total Liability - State/UT tax", "Total Liability - Cess",
+        "Total - GSTR-1 - Taxable value", "Total - GSTR-1 - Integrated tax",
+        "Total - GSTR-1 - Central tax", "Total - GSTR-1 - State/UT tax", "Total - GSTR-1 - Cess",
+        "Total - GSTR-1A - Taxable value", "Total - GSTR-1A - Integrated tax",
+        "Total - GSTR-1A - Central tax", "Total - GSTR-1A - State/UT tax", "Total - GSTR-1A - Cess"
+      ];
+      const breakupHeaders = [
+        "Financial year", "GSTIN", "Name", "Table", "Main heading description", "Total data label",
+        "No. of records", "Document type", "Taxable value", "Integrated tax",
+        "Central tax", "State/UT tax", "Cess", "Included in liability check",
+        "Liability sign", "Liability check note"
+      ];
+      const reconciliationHeaders = [
+        "Financial year", "GSTIN", "Name",
+        "3B taxable value", "GSTR-1/1A taxable value", "Taxable value variance",
+        "3B integrated tax", "GSTR-1/1A integrated tax", "Integrated tax variance",
+        "3B central tax", "GSTR-1/1A central tax", "Central tax variance",
+        "3B state/UT tax", "GSTR-1/1A state/UT tax", "State/UT tax variance",
+        "3B cess", "GSTR-1/1A cess", "Cess variance"
+      ];
+      const hsnReconciliationHeaders = [
+        "Financial year", "GSTIN", "Name",
+        "Table 12 taxable value", "Total Liability taxable value", "Taxable value difference",
+        "Table 12 integrated tax", "Total Liability integrated tax", "Integrated tax difference",
+        "Table 12 central tax", "Total Liability central tax", "Central tax difference",
+        "Table 12 state/UT tax", "Total Liability state/UT tax", "State/UT tax difference",
+        "Table 12 cess", "Total Liability cess", "Cess difference"
+      ];
+      const summaryHeaders = [
+        "Check", "Financial year", "GSTIN", "Name", "Particulars",
+        "Taxable value", "Integrated tax", "Central tax", "State/UT tax", "Cess", "Status"
+      ];
+      const rcmHeaders = [
+        "Financial year", "GSTIN", "Name", "Particulars",
+        "Integrated tax", "Central tax", "State/UT tax", "Cess"
+      ];
+      const rcmParticulars = [
+        "GSTR-3B Table 3.1(d) Inward supplies (liable to reverse charge)",
+        "GSTR-3B Table 4A(2) Import of services",
+        "GSTR-3B Table 4A(3) Inward supplies liable to reverse charge (other than 1 & 2 above)",
+        "Total ITC: Table 4A(2) + 4A(3)",
+        "Difference (3.1(d) - (4A(2) + 4A(3)))"
+      ];
+      const filesInput = document.getElementById("pdf-files");
+      const fileList = document.getElementById("file-list");
+      const status = document.getElementById("status");
+      const exportButton = document.getElementById("export-button");
+      const clearButton = document.getElementById("clear-button");
+      const dropZone = document.getElementById("drop-zone");
+      const preview = document.getElementById("preview");
+      let parsedFiles = [];
+      let workbookSheets = null;
+      let busy = false;
+
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.js`;
+      } else {
+        status.textContent = "The PDF reader could not load. Check your internet connection and reload this file.";
+        status.className = "status error";
+      }
+
+      const round2 = value => Math.round((value + Number.EPSILON) * 100) / 100;
+
+      function normalize(value) {
+        return value.replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ").trim();
+      }
+
+      function moneyTokens(text) {
+        return [...text.matchAll(/(?<![\d,])[-−]?(?:\d{1,3}(?:,\d{2,3})+|\d+)\.\d{2}(?!\d)/g)]
+          .map(match => Number(match[0].replace(/,/g, "").replace("−", "-")));
+      }
+
+      function getYear(text) {
+        const match = text.match(/Financial\s+Year\s*:?\s*(\d{4})\s*[-–]\s*(\d{2,4})/i);
+        if (!match) return "";
+        return `${match[1]}-${match[2].slice(-2)}`;
+      }
+
+      function getGstin(text) {
+        return (text.match(/\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]Z[A-Z0-9]\b/i) || [""])[0].toUpperCase();
+      }
+
+      function getName(lines) {
+        const nameLine = lines.findIndex(line =>
+          /Legal\s+name\s+of\s+the\s+registered\s+person/i.test(line)
+        );
+        if (nameLine < 0) return "";
+        const line = lines[nameLine];
+        const match = line.match(/Legal\s+name\s+of\s+the\s+registered\s+person\s*[:.]?\s*(.*)/i);
+        if (match && match[1]) return match[1].trim();
+        return lines[nameLine + 1] || "";
+      }
+
+      function splitPdfLines(items) {
+        const sorted = items
+          .filter(item => item.str && item.str.trim())
+          .map(item => ({ text: item.str, x: item.transform[4], y: item.transform[5], width: item.width || 0 }))
+          .sort((a, b) => b.y - a.y || a.x - b.x);
+        const rows = [];
+        for (const item of sorted) {
+          let row = rows.find(candidate => Math.abs(candidate.y - item.y) <= 2.5);
+          if (!row) {
+            row = { y: item.y, items: [] };
+            rows.push(row);
+          }
+          row.items.push(item);
+        }
+        return rows
+          .sort((a, b) => b.y - a.y)
+          .map(row => {
+            row.items.sort((a, b) => a.x - b.x);
+            let text = "";
+            let endX = null;
+            for (const item of row.items) {
+              const gap = endX === null ? 0 : item.x - endX;
+              if (text && gap > 1.5 && !/\s$/.test(text)) text += " ";
+              text += item.text;
+              endX = item.x + item.width;
+            }
+            return normalize(text);
+          })
+          .filter(Boolean);
+      }
+
+      async function readPdf(file) {
+        if (!window.pdfjsLib) throw new Error("The PDF reader did not load. Check your internet connection and reload this page.");
+        const data = new Uint8Array(await file.arrayBuffer());
+        const pdf = await pdfjsLib.getDocument({ data }).promise;
+        const lines = [];
+        for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+          const page = await pdf.getPage(pageNumber);
+          const content = await page.getTextContent();
+          lines.push(...splitPdfLines(content.items));
+        }
+        const text = lines.join("\n");
+        if (!text.trim()) throw new Error("No selectable text found. This looks like a scanned/image-only PDF (OCR needed).");
+        const kind = /Form\s+GSTR\s*-\s*3B/i.test(text) ? "GSTR-3B"
+          : /Consolidated\s+Summary\s+of\s+FORM\s+GSTR-1\s+and\s+GSTR-1A/i.test(text) ? "GSTR-1/1A"
+            : "";
+        if (!kind) {
+          throw new Error("The document is not a recognized GSTR-3B or consolidated GSTR-1/1A summary.");
+        }
+        const gstin = getGstin(text);
+        const year = getYear(text);
+        if (!gstin || !year) {
+          throw new Error("Could not read the GSTIN or financial year from this PDF.");
+        }
+        const common = { fileName: file.name, kind, gstin, year, name: getName(lines) };
+        if (kind === "GSTR-3B") {
+          return { ...common, rows: parseGstr3b(lines) };
+        }
+        const liability = parseGstr1Liability(lines);
+        return { ...common, ...liability, breakup: parseGstr1Breakup(lines, liability.liability) };
+      }
+
+      function sectionRange(lines, startTest, endTest) {
+        const start = lines.findIndex(startTest);
+        if (start < 0) return null;
+        let end = lines.length;
+        for (let i = start + 1; i < lines.length; i += 1) {
+          if (endTest(lines[i])) {
+            end = i;
+            break;
+          }
+        }
+        return lines.slice(start + 1, end);
+      }
+
+      function parseGstr3b(lines) {
+        const rows = [];
+        const table31 = sectionRange(
+          lines,
+          line => /^3\.1\s+Details\s+of\s+Outward\s+supplies/i.test(line),
+          line => /^(?:S?UMMARY\b|3\.1\.1\b)/i.test(line)
+        );
+        if (!table31) throw new Error("Table 3.1 was not found.");
+        const rowIndexes = [];
+        table31.forEach((line, index) => {
+          const match = line.match(/^\(([a-e])\)\s*(.*)/i);
+          if (match) rowIndexes.push({ index, code: match[1].toLowerCase(), label: match[2] });
+        });
+        for (let i = 0; i < rowIndexes.length; i += 1) {
+          const row = rowIndexes[i];
+          if (!["a", "b", "c", "d", "e"].includes(row.code)) continue;
+          const end = rowIndexes[i + 1]?.index ?? table31.length;
+          const parts = [row.label, ...table31.slice(row.index + 1, end)];
+          const amounts = moneyTokens(parts.join(" "));
+          if (amounts.length < 5) throw new Error(`Could not read amounts for Table 3.1(${row.code}).`);
+          const description = parts.map(part => {
+            const amount = /\s*(?:\d{1,3}(?:,\d{2,3})+|\d+)\.\d{2}/.exec(part);
+            return (amount ? part.slice(0, amount.index) : part).trim();
+          }).filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+          rows.push(detailRow(`3.1(${row.code})`, description, amounts.slice(-5)));
+        }
+        if (rows.length !== 5) throw new Error("One or more requested Table 3.1 rows are missing.");
+
+        const table4 = sectionRange(
+          lines,
+          line => /^4\.\s*Eligible\s+ITC/i.test(line),
+          line => /^5\.\s*Values\s+of\s+exempt/i.test(line) || /^5\.1\s+Interest/i.test(line)
+        );
+        if (!table4) throw new Error("Table 4 (Eligible ITC) was not found.");
+        const table4Starts = [];
+        table4.forEach((line, index) => {
+          if (/^(?:[A-D]\.|\([A-D]\)|\(\d+\))\s*/i.test(line)) table4Starts.push(index);
+        });
+        for (let i = 0; i < table4Starts.length; i += 1) {
+          const start = table4Starts[i];
+          const end = table4Starts[i + 1] ?? table4.length;
+          const parts = table4.slice(start, end);
+          const label = parts[0]
+            .replace(/\s*(?:\d{1,3}(?:,\d{2,3})+|\d+)\.\d{2}.*$/, "")
+            .replace(/\s+/g, " ").trim();
+          const amounts = moneyTokens(parts.join(" "));
+          if (amounts.length >= 4) {
+            rows.push(detailRow("4", label, [null, ...amounts.slice(-4)]));
+          }
+        }
+        if (!rows.some(row => row.table === "4")) throw new Error("No values could be read from Table 4.");
+
+        const table51 = sectionRange(
+          lines,
+          line => /^5\.1\s+Interest\s+and\s+Late\s+fee/i.test(line),
+          line => /^S?UMMARY\b/i.test(line)
+        );
+        if (!table51) throw new Error("Table 5.1 was not found.");
+        for (const label of ["Interest", "Late fee"]) {
+          const line = table51.find(item => new RegExp(`^${label}\\b`, "i").test(item));
+          const amounts = line ? moneyTokens(line) : [];
+          if (amounts.length < 4) throw new Error(`Could not read ${label} values from Table 5.1.`);
+          rows.push(detailRow("5.1", label, [null, ...amounts.slice(-4)]));
+        }
+
+        const table61 = sectionRange(
+          lines,
+          line => /^6\.1\s+Payment\s+of\s+tax/i.test(line),
+          line => /^S?UMMARY\b/i.test(line)
+        );
+        if (!table61) throw new Error("Table 6.1 was not found.");
+        let paymentGroup = "";
+        let pendingLabel = "";
+        for (let i = 0; i < table61.length; i += 1) {
+          const line = table61[i];
+          if (/^\([AB]\)\s*/i.test(line)) {
+            paymentGroup = line;
+            continue;
+          }
+          if (!paymentGroup) continue; // skip the column-header lines above (A)
+          const taxLine = line.match(/^(Integrated(?:\s+tax)?|Central\s+tax|State\/UT\s+tax|Cess)\b/i);
+          if (!taxLine) continue;
+          let amounts = moneyTokens(line);
+          if (amounts.length < 8 && i + 1 < table61.length) {
+            amounts = moneyTokens(`${line} ${table61[i + 1]}`);
+            if (amounts.length >= 8) i += 1;
+          }
+          if (amounts.length < 8) {
+            pendingLabel = `${paymentGroup} ${taxLine[1]}`.trim();
+            continue;
+          }
+          rows.push({
+            ...detailRow("6.1", `${paymentGroup} ${taxLine[1].match(/tax$/i) || /^Cess$/i.test(taxLine[1]) ? taxLine[1] : `${taxLine[1]} tax`}`.trim(), []),
+            taxPayable: amounts[0],
+            itcIgst: amounts[1],
+            itcCgst: amounts[2],
+            itcSgst: amounts[3],
+            itcCess: amounts[4],
+            cashPaid: amounts[5],
+            interestPaid: amounts[6],
+            lateFeePaid: amounts[7]
+          });
+        }
+        if (pendingLabel) throw new Error(`Could not read amounts for Table 6.1 ${pendingLabel}.`);
+        if (!rows.some(row => row.table === "6.1")) throw new Error("No payment rows could be read from Table 6.1.");
+        return rows;
+      }
+
+      function detailRow(table, description, amounts) {
+        return {
+          table,
+          description,
+          taxable: amounts[0] ?? null,
+          igst: amounts[1] ?? null,
+          cgst: amounts[2] ?? null,
+          sgst: amounts[3] ?? null,
+          cess: amounts[4] ?? null
+        };
+      }
+
+      function parseGstr1Liability(lines) {
+        const index = lines.findIndex(line =>
+          /Total\s+Liability\s*\(Outward\s+supplies\s+other\s+than\s+Reverse\s+charge\)\s*-\s*\(GSTR-1\s+and\s+GSTR-1A\)/i.test(line)
+        );
+        if (index < 0) throw new Error("The consolidated Total Liability line was not found.");
+        const findAmounts = (lineIndex, description) => {
+          let amounts = moneyTokens(lines[lineIndex] || "");
+          for (let i = lineIndex + 1; amounts.length < 5 && i < lineIndex + 3 && i < lines.length; i += 1) {
+            amounts.push(...moneyTokens(lines[i]));
+          }
+          if (amounts.length < 5) throw new Error(`Could not read the ${description} amounts.`);
+          return amounts.slice(0, 5);
+        };
+        const detailEnd = Math.min(lines.length, index + 4);
+        const gstr1Index = lines.findIndex((line, i) =>
+          i > index && i < detailEnd && /^Total\s*-\s*GSTR-1(?!A)\b/i.test(line)
+        );
+        const gstr1aIndex = lines.findIndex((line, i) =>
+          i > index && i < detailEnd && /^Total\s*-\s*GSTR-1A\b/i.test(line)
+        );
+        if (gstr1Index < 0) throw new Error("The Total - GSTR-1 line below Total Liability was not found.");
+        if (gstr1aIndex < 0) throw new Error("The Total - GSTR-1A line below Total Liability was not found.");
+        return {
+          liability: findAmounts(index, "consolidated Total Liability"),
+          gstr1: findAmounts(gstr1Index, "Total - GSTR-1"),
+          gstr1a: findAmounts(gstr1aIndex, "Total - GSTR-1A")
+        };
+      }
+
+      function parseGstr1Breakup(lines, bottomLiability) {
+        const headingPattern = /^(4A|4B|5|6A|6B|6C|7|8|9A|9B|9C|10|11A|11B|12|13|14A?|15A?)(?![\d.,])\b(?!\s+(?:Invoice|Net\s+Value|Documents?|Notes?|NA|All\s+Documents)\b)\s*(.*)$/i;
+        const headings = lines.map((line, index) => {
+          const match = line.match(headingPattern);
+          return match ? { index, code: match[1].toUpperCase(), description: match[2].replace(/^\s*[-–—]\s*/, "").trim(), line } : null;
+        }).filter(Boolean);
+        const amountCountFor = (code, description) => {
+          if (code === "13") return 0;
+          if (code === "8") return 1;
+          if (["5", "6A", "6B"].includes(code)) return 3;
+          if (code === "9A" && /B2CL|export|SEZWP/i.test(description)) return 3;
+          if (["9B", "9C"].includes(code) && /unregistered/i.test(description)) return 3;
+          return 5;
+        };
+        const totalPatternFor = (code, description) => {
+          if (code === "9A") return /^Total Net differential amount/i;
+          if (code === "9B") return /^Total Net off debit\/credit notes/i;
+          if (code === "9C") return /^Total Net Differential amount/i;
+          if (["10", "14A", "15A"].includes(code) ||
+              (["11A", "11B"].includes(code) && /amendment/i.test(description))) {
+            return /^Total Net differential/i;
+          }
+          if (code === "13") return /^Total Net issued documents/i;
+          return /^Total\s*\(GSTR-1\+GSTR-1A\)/i;
+        };
+        const collectAmounts = (sectionLines, startIndex, count) => {
+          const values = [];
+          for (let i = startIndex; i < sectionLines.length && i < startIndex + 5 && values.length < count; i += 1) {
+            values.push(...moneyTokens(sectionLines[i]));
+          }
+          if (values.length < count) return null;
+          return values.slice(0, count);
+        };
+        const mappedAmounts = (values, count) => {
+          const amounts = [null, null, null, null, null];
+          const fields = count === 0 ? [] : count === 3 ? [0, 1, 4] : count === 1 ? [0] : [0, 1, 2, 3, 4];
+          fields.forEach((field, index) => {
+            amounts[field] = values[index];
+          });
+          return amounts;
+        };
+        // "11A(1), 11A(2) - Advances..." -> table "11A(1), 11A(2)", description "Advances..."
+        const splitHeading = heading => {
+          const m = heading.line.match(/^(.*?)\s*[-–—]\s+(.*)$/);
+          return m && m[1] ? { table: m[1].trim(), description: m[2].trim() } : { table: heading.code, description: heading.description };
+        };
+        // Label of the total row without the record count, document type or amounts
+        const countRe = /\s+(?:\d+|NaN)\s+(?:Invoice|Net\s+Value|Net|Documents?(?:\/Net)?|Notes?|NA|All\s+Documents)\b.*$/i;
+        const amountRe = /\s+[-−]?(?:\d{1,3}(?:,\d{2,3})+|\d+)\.\d{2}.*$/;
+        const cleanLabel = text => text.replace(countRe, "").replace(amountRe, "").replace(/\s+/g, " ").trim();
+        const combinedRe = /GSTR-1\s*\+\s*GSTR-1A/i;
+        const totalLabel = (sectionLines, totalIndex) => {
+          const trimDash = text => text.replace(/\s*[–-]\s*$/, "").trim();
+          let label = trimDash(cleanLabel(sectionLines[totalIndex]));
+          // The label sometimes wraps onto the next line, e.g. "(GSTR-1+GSTR-1A)"
+          const next = sectionLines[totalIndex + 1];
+          if (!combinedRe.test(label) && next !== undefined && !amountRe.test(next) &&
+              /^[^\d]*\(GSTR-1\s*\+\s*GSTR-1A\)\s*$/i.test(next)) {
+            label = `${label} ${next.trim()}`.replace(/\s+/g, " ");
+          }
+          return label;
+        };
+        const rows = headings.map((heading, index) => {
+          const end = headings[index + 1]?.index ?? lines.length;
+          const sectionLines = lines.slice(heading.index, end);
+          const totalPattern = totalPatternFor(heading.code, heading.description);
+          const totalIndex = sectionLines.findIndex((line, lineIndex) => lineIndex > 0 && totalPattern.test(line));
+          if (totalIndex < 0) {
+            throw new Error(`The consolidated total for Table ${heading.code} (${heading.description}) was not found.`);
+          }
+          const amountCount = amountCountFor(heading.code, heading.description);
+          const values = amountCount ? collectAmounts(sectionLines, totalIndex, amountCount) : [];
+          if (amountCount && !values) {
+            throw new Error(`Could not read consolidated amounts for Table ${heading.code} (${heading.description}).`);
+          }
+          const countText = sectionLines.slice(totalIndex, totalIndex + 4).join(" ");
+          const recordMatch = countText.match(/\b(\d+|NaN)\s+(Invoice|Net Value|Document|Note|NA|All Documents|Document\/Net)\b/i);
+          const amounts = mappedAmounts(values || [], amountCount);
+          const isReverseCharge = /reverse charge/i.test(heading.description);
+          const included = ["4A", "5", "6A", "6B", "6C", "7", "9A", "9B", "9C", "10", "11A", "11B"].includes(heading.code) &&
+            !(["9A", "9C"].includes(heading.code) && isReverseCharge);
+          const sign = heading.code === "11B" ? -1 : 1;
+          let reverseChargeAdjustment = [0, 0, 0, 0, 0];
+          let checkNote = "";
+          if (included && ["9B", "9C"].includes(heading.code) && /registered/i.test(heading.description)) {
+            const reverseHeadingIndex = sectionLines.findIndex((line, lineIndex) =>
+              lineIndex > totalIndex && /^(?:Amended )?Credit\s*\/\s*Debit notes issued to registered person .*B2B Reverse charge/i.test(line)
+            );
+            if (reverseHeadingIndex >= 0) {
+              const netIndex = sectionLines.findIndex((line, lineIndex) =>
+                lineIndex > reverseHeadingIndex && lineIndex < reverseHeadingIndex + 5 && /^Net\s+total\b/i.test(line)
+              );
+              if (netIndex >= 0) {
+                const reverseValues = collectAmounts(sectionLines, netIndex, 5);
+                if (!reverseValues) throw new Error(`Could not separate reverse-charge notes from Table ${heading.code}.`);
+                reverseChargeAdjustment = mappedAmounts(reverseValues, 5).map(value => value || 0);
+                checkNote = "Reverse-charge credit/debit notes excluded from the liability check.";
+              }
+            }
+          }
+          const contribution = amounts.map((value, amountIndex) =>
+            included ? ((value || 0) - reverseChargeAdjustment[amountIndex]) * sign : 0
+          );
+          const shown = splitHeading(heading);
+          return {
+            table: shown.table,
+            description: shown.description || heading.line,
+            totalDescription: totalLabel(sectionLines, totalIndex),
+            records: recordMatch && recordMatch[1] !== "NaN" ? Number(recordMatch[1]) : null,
+            documentType: recordMatch ? recordMatch[2] : "",
+            amounts,
+            included,
+            sign: included ? sign : null,
+            checkNote,
+            contribution
+          };
+        });
+        const headwiseTotal = [0, 0, 0, 0, 0];
+        for (const row of rows) {
+          for (let index = 0; index < headwiseTotal.length; index += 1) {
+            headwiseTotal[index] += row.contribution[index];
+          }
+        }
+        const roundCurrency = amount => Math.round((amount + Number.EPSILON) * 100) / 100;
+        const roundedHeadwiseTotal = headwiseTotal.map(roundCurrency);
+        return {
+          rows,
+          headwiseTotal: roundedHeadwiseTotal,
+          difference: roundedHeadwiseTotal.map((amount, index) => roundCurrency(amount - bottomLiability[index]))
+        };
+      }
+
+      // RCM: Table 3.1(d) vs Table 4A(2) + 4A(3) (tax amounts only; Table 4 has no taxable value)
+      function rcmAmounts(g3) {
+        if (!g3) return null;
+        const taxes = row => row ? [row.igst, row.cgst, row.sgst, row.cess].map(value => value || 0) : [0, 0, 0, 0];
+        const table4 = g3.rows.filter(row => row.table === "4");
+        const outward = taxes(g3.rows.find(row => row.table === "3.1(d)"));
+        const itc2 = taxes(table4.find(row => /^\(2\)\s*Import of services/i.test(row.description)));
+        const itc3 = taxes(table4.find(row => /^\(3\)\s*Inward supplies liable to reverse charge/i.test(row.description)));
+        const itc = itc2.map((value, index) => round2(value + itc3[index]));
+        return { lines: [outward, itc2, itc3, itc, outward.map((value, index) => round2(value - itc[index]))] };
+      }
+
+      function makeGroups() {
+        const groups = new Map();
+        for (const file of parsedFiles) {
+          if (file.error) continue;
+          const key = `${file.gstin}|${file.year}`;
+          if (!groups.has(key)) groups.set(key, { gstin: file.gstin, year: file.year, name: file.name, gstr3b: null, gstr1: null });
+          const group = groups.get(key);
+          if (file.name && (!group.name || file.name.length > group.name.length)) group.name = file.name;
+          const slot = file.kind === "GSTR-3B" ? "gstr3b" : "gstr1";
+          if (group[slot]) {
+            file.error = `A second ${file.kind} was already loaded for ${file.gstin} (${file.year}).`;
+            continue;
+          }
+          group[slot] = file;
+        }
+        return [...groups.values()].sort((a, b) => a.year.localeCompare(b.year) || a.gstin.localeCompare(b.gstin));
+      }
+
+      function buildWorkbook(groups) {
+        const details = [];
+        const liabilities = [];
+        const breakups = [];
+        const reconciliation = [];
+        const hsnReconciliation = [];
+        const rcm = [];
+        // Summary of differences: one block of rows per check
+        const summaryChecks = [
+          { short: "3B vs GSTR-1/1A", title: "1. GSTR-3B Table 3.1 vs GSTR-1/1A Total Liability (variance = 3B less GSTR-1/1A)", rows: [] },
+          { short: "RCM", title: "2. RCM: GSTR-3B Table 3.1(d) vs Table 4A(2) + 4A(3) (difference = 3.1(d) less ITC; tax amounts only)", rows: [] },
+          { short: "Headwise vs Total Liability", title: "3. GSTR-1/1A calculated headwise liability vs bottom Total Liability (difference = headwise less bottom)", rows: [] },
+          { short: "Table 12 vs Total Liability", title: "4. GSTR-1/1A Table 12 (HSN-wise summary) vs bottom Total Liability (difference = Table 12 less Total Liability)", rows: [] },
+          { short: "3B Table 4 negative", title: "5. GSTR-3B Table 4 (Eligible ITC): negative amounts", negative: true, rows: [] },
+          { short: "3B Table 6.1 negative", title: "6. GSTR-3B Table 6.1 (Payment of tax): negative amounts", negative: true, rows: [] }
+        ];
+        summaryChecks.forEach(check => { check.notChecked = []; check.available = !check.negative; });
+        // Only differences (more than 1 / less than -1) are listed; rounding differences of up to 1 and -1 are ignored
+        const addSummary = (index, group, particulars, values, missing) => {
+          const check = summaryChecks[index];
+          if (missing) {
+            check.notChecked.push(`${group.year} [${group.gstin}] (${missing.replace(/^Not checked:\s*/, "")})`);
+            return;
+          }
+          const amounts = values || [null, null, null, null, null];
+          const hasDifference = amounts.some(value => typeof value === "number" && Number(Math.abs(value).toFixed(2)) > 1);
+          if (!hasDifference) return;
+          check.rows.push([check.short, group.year, group.gstin, group.name, particulars, ...amounts, "Difference"]);
+        };
+        // Negative amounts in GSTR-3B Table 4 / Table 6.1 are reported as negative values
+        const addNegatives = (group, g3) => {
+          summaryChecks[4].available = true;
+          summaryChecks[5].available = true;
+          const itcColumns = ["Tax payable", "Tax paid through ITC - Integrated tax", "Tax paid through ITC - Central tax", "Tax paid through ITC - State/UT tax", "Tax paid through ITC - Cess", "Tax paid in cash", "Interest paid in cash", "Late fee paid in cash"];
+          for (const row of g3.rows) {
+            if (row.table === "4") {
+              const amounts = [null, row.igst, row.cgst, row.sgst, row.cess].map(value => typeof value === "number" && value < 0 ? value : null);
+              if (amounts.some(value => value !== null)) summaryChecks[4].rows.push([summaryChecks[4].short, group.year, group.gstin, group.name, `Table 4 ${row.description}`, ...amounts, "Negative amount"]);
+            } else if (row.table === "6.1") {
+              const head = ["Integrated", "Central", "State/UT", "Cess"].findIndex(name => new RegExp(`${name}( tax)?$`, "i").test(row.description));
+              [row.taxPayable, row.itcIgst, row.itcCgst, row.itcSgst, row.itcCess, row.cashPaid, row.interestPaid, row.lateFeePaid].forEach((value, column) => {
+                if (typeof value !== "number" || value >= 0) return;
+                const amounts = [null, null, null, null, null];
+                amounts[(head < 0 ? 0 : head) + 1] = value;
+                summaryChecks[5].rows.push([summaryChecks[5].short, group.year, group.gstin, group.name, `Table 6.1 ${row.description} - ${itcColumns[column]}`, ...amounts, "Negative amount"]);
+              });
+            }
+          }
+        };
+        for (const group of groups) {
+          const g3 = group.gstr3b;
+          const g1 = group.gstr1;
+          if (g3) {
+            for (const row of g3.rows) {
+              details.push([
+                group.year, group.gstin, group.name, row.table, row.description,
+                row.taxable, row.igst, row.cgst, row.sgst, row.cess,
+                row.interState ?? null, row.intraState ?? null, row.taxPayable ?? null,
+                row.itcIgst ?? null, row.itcCgst ?? null, row.itcSgst ?? null, row.itcCess ?? null,
+                row.cashPaid ?? null, row.interestPaid ?? null, row.lateFeePaid ?? null
+              ]);
+            }
+          }
+          const g1Amounts = g1?.liability || [null, null, null, null, null];
+          if (g1) {
+            liabilities.push([
+              group.year, group.gstin, group.name,
+              ...g1.liability, ...g1.gstr1, ...g1.gstr1a
+            ]);
+            const hsnRow = g1.breakup.rows.find(row => row.table.trim() === "12");
+            const hsnAmounts = hsnRow?.amounts || [null, null, null, null, null];
+            const hsnDifference = hsnRow
+              ? hsnAmounts.map((value, index) =>
+                value === null || g1.liability[index] === null ? null : round2(value - g1.liability[index]))
+              : [null, null, null, null, null];
+            addSummary(3, group, "Table 12 less Total Liability", hsnRow ? hsnDifference : null, hsnRow ? "" : "Not checked: Table 12 not found");
+            hsnReconciliation.push([
+              group.year, group.gstin, group.name,
+              hsnAmounts[0], g1.liability[0], hsnDifference[0],
+              hsnAmounts[1], g1.liability[1], hsnDifference[1],
+              hsnAmounts[2], g1.liability[2], hsnDifference[2],
+              hsnAmounts[3], g1.liability[3], hsnDifference[3],
+              hsnAmounts[4], g1.liability[4], hsnDifference[4]
+            ]);
+            for (const row of g1.breakup.rows) {
+              breakups.push([
+                group.year, group.gstin, group.name, row.table, row.description, row.totalDescription,
+                row.records, row.documentType, ...row.amounts,
+                row.included ? "Yes" : "No", row.sign, row.checkNote
+              ]);
+            }
+            addSummary(2, group, "Calculated headwise liability less bottom Total Liability", g1.breakup.difference);
+            const checkRows = [
+              ["CHECK", "Calculated headwise liability", g1.breakup.headwiseTotal],
+              ["CHECK", "Bottom Total Liability from PDF", g1.liability],
+              ["CHECK", "Difference (headwise minus bottom)", g1.breakup.difference]
+            ];
+            for (const [table, description, amounts] of checkRows) {
+              breakups.push([
+                group.year, group.gstin, group.name, table, description, "",
+                null, "", ...amounts, "", null, ""
+              ]);
+            }
+          }
+          const rcmResult = rcmAmounts(g3);
+          if (!g1) {
+            addSummary(2, group, "Calculated headwise liability less bottom Total Liability", null, "Not checked: GSTR-1/1A report missing");
+            addSummary(3, group, "Table 12 less Total Liability", null, "Not checked: GSTR-1/1A report missing");
+          }
+          if (g3) addNegatives(group, g3);
+          addSummary(1, group, "Table 3.1(d) less (Table 4A(2) + 4A(3))", rcmResult ? [null, ...rcmResult.lines[4]] : null, rcmResult ? "" : "Not checked: GSTR-3B report missing");
+          if (rcmResult) {
+            rcmResult.lines.forEach((amounts, index) => {
+              rcm.push([group.year, group.gstin, group.name, rcmParticulars[index], ...amounts.map(round2)]);
+            });
+          }
+          const g3Amounts = [null, null, null, null, null];
+          if (g3) {
+            g3Amounts.fill(0);
+            for (const row of g3.rows.filter(item => ["3.1(a)", "3.1(b)", "3.1(c)", "3.1(e)"].includes(item.table))) {
+              for (let i = 0; i < g3Amounts.length; i += 1) g3Amounts[i] = round2(g3Amounts[i] + (row[["taxable", "igst", "cgst", "sgst", "cess"][i]] || 0));
+            }
+          }
+          const variance = g3 && g1 ? g3Amounts.map((value, i) => round2(value - g1Amounts[i])) : [null, null, null, null, null];
+          addSummary(0, group, "GSTR-3B less GSTR-1/1A", g3 && g1 ? variance : null, g3 && g1 ? "" : `Not checked: ${g3 ? "GSTR-1/1A" : "GSTR-3B"} report missing`);
+          reconciliation.push([
+            group.year, group.gstin, group.name,
+            g3Amounts[0], g1Amounts[0], variance[0],
+            g3Amounts[1], g1Amounts[1], variance[1],
+            g3Amounts[2], g1Amounts[2], variance[2],
+            g3Amounts[3], g1Amounts[3], variance[3],
+            g3Amounts[4], g1Amounts[4], variance[4]
+          ]);
+        }
+        const summaryRows = [];
+        summaryChecks.forEach((check, index) => {
+          if (index) summaryRows.push(Array(summaryHeaders.length).fill(null));
+          summaryRows.push([check.title, ...Array(summaryHeaders.length - 1).fill(null)]);
+          const note = text => summaryRows.push([check.short, null, null, null, text, null, null, null, null, null, text.startsWith("Not checked") ? "Not checked" : "No difference"]);
+          if (!check.available) {
+            note("Not checked: the returns needed for this check are not loaded");
+            return;
+          }
+          summaryRows.push(...check.rows);
+          if (!check.rows.length && !check.notChecked.length) note(check.negative ? "No negative amounts found" : "No differences found (differences up to 1 and -1 are treated as rounding)");
+          if (check.notChecked.length) note(`Not checked: ${check.notChecked.join("; ")}`);
+        });
+        return [
+          { name: "Summary of Differences", headers: summaryHeaders, rows: summaryRows },
+          { name: "GSTR3B Details", headers: detailsHeaders, rows: details },
+          { name: "GSTR1+1A Liability", headers: liabilityHeaders, rows: liabilities },
+          { name: "GSTR1+1A Breakup", headers: breakupHeaders, rows: breakups },
+          { name: "Reconciliation", headers: reconciliationHeaders, rows: reconciliation },
+          { name: "HSN vs Liability", headers: hsnReconciliationHeaders, rows: hsnReconciliation },
+          { name: "RCM Reconciliation", headers: rcmHeaders, rows: rcm }
+        ];
+      }
+
+      function renderPreview(groups) {
+        if (!groups.length) {
+          preview.innerHTML = '<p class="empty">No valid GST return reports have been read yet.</p>';
+          return;
+        }
+        const rows = groups.map(group => {
+          const g3 = group.gstr3b;
+          const g1 = group.gstr1;
+          const threeB = g3 ? g3.rows.filter(row => ["3.1(a)", "3.1(b)", "3.1(c)", "3.1(e)"].includes(row.table))
+            .reduce((sum, row) => sum + (row.taxable || 0), 0) : null;
+          const one = g1?.liability[0] ?? null;
+          const variance = threeB === null || one === null ? null : round2(threeB - one);
+          const rcmResult = rcmAmounts(g3);
+          const sum = amounts => amounts.reduce((total, value) => total + value, 0);
+          const rcmOutward = rcmResult ? round2(sum(rcmResult.lines[0])) : null;
+          const rcmItc = rcmResult ? round2(sum(rcmResult.lines[3])) : null;
+          const rcmDifference = rcmResult ? round2(sum(rcmResult.lines[4])) : null;
+          return { ...group, threeB, one, variance, rcmOutward, rcmItc, rcmDifference };
+        });
+        const money = value => value === null ? "—" : value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        preview.innerHTML = `
+          <div class="summary">
+            <span class="badge">${groups.length} GSTIN / year combination${groups.length === 1 ? "" : "s"}</span>
+            <span class="badge">${groups.filter(row => row.gstr3b).length} GSTR-3B report${groups.filter(row => row.gstr3b).length === 1 ? "" : "s"}</span>
+            <span class="badge">${groups.filter(row => row.gstr1).length} GSTR-1/1A report${groups.filter(row => row.gstr1).length === 1 ? "" : "s"}</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Financial year</th><th>GSTIN</th><th>Name</th><th>3B 3.1 total taxable</th><th>GSTR-1/1A taxable</th><th>Variance</th><th>Reports</th></tr></thead>
+              <tbody>${rows.map(row => `<tr>
+                <td>${escapeHtml(row.year)}</td><td>${escapeHtml(row.gstin)}</td><td>${escapeHtml(row.name || "—")}</td>
+                <td class="num">${money(row.threeB)}</td><td class="num">${money(row.one)}</td><td class="num">${money(row.variance)}</td>
+                <td>${row.gstr3b ? "3B" : "Missing 3B"} · ${row.gstr1 ? "1/1A" : "Missing 1/1A"}</td>
+              </tr>`).join("")}</tbody>
+            </table>
+          </div>
+          <h3 class="rcm-title">RCM reconciliation: 3B Table 3.1(d) vs Table 4A(2) + 4A(3) (total of all taxes)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Financial year</th><th>GSTIN</th><th>Name</th><th>3.1(d) RCM tax</th><th>4A(2) + 4A(3) ITC</th><th>Difference</th></tr></thead>
+              <tbody>${rows.map(row => `<tr>
+                <td>${escapeHtml(row.year)}</td><td>${escapeHtml(row.gstin)}</td><td>${escapeHtml(row.name || "—")}</td>
+                <td class="num">${money(row.rcmOutward)}</td><td class="num">${money(row.rcmItc)}</td><td class="num">${money(row.rcmDifference)}</td>
+              </tr>`).join("")}</tbody>
+            </table>
+          </div>`;
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[character]);
+      }
+
+      function downloadWorkbook(sheets) {
+        if (!window.XLSX) throw new Error("The Excel writer did not load. Check your internet connection and reload this file.");
+        const workbook = XLSX.utils.book_new();
+        for (const sheet of sheets) {
+          const rows = [sheet.headers];
+          for (let rowIndex = 0; rowIndex < sheet.rows.length; rowIndex += 1) {
+            const row = sheet.rows[rowIndex];
+            rows.push(row);
+            if (sheet.name !== "Summary of Differences" && rowIndex < sheet.rows.length - 1 && row[1] !== sheet.rows[rowIndex + 1][1]) {
+              rows.push(Array(sheet.headers.length).fill(null));
+            }
+          }
+          const worksheet = XLSX.utils.aoa_to_sheet(rows);
+          if (["Reconciliation", "HSN vs Liability"].includes(sheet.name)) {
+            for (let rowIndex = 1; rowIndex < rows.length; rowIndex += 1) {
+              for (const varianceColumn of [5, 8, 11, 14, 17]) {
+                const threeB = rows[rowIndex][varianceColumn - 2];
+                const one = rows[rowIndex][varianceColumn - 1];
+                if (threeB === null || one === null) continue;
+                const address = XLSX.utils.encode_cell({ r: rowIndex, c: varianceColumn });
+                const threeBAddress = XLSX.utils.encode_cell({ r: rowIndex, c: varianceColumn - 2 });
+                const oneAddress = XLSX.utils.encode_cell({ r: rowIndex, c: varianceColumn - 1 });
+                worksheet[address].f = `ROUND(${threeBAddress}-${oneAddress},2)`;
+              }
+            }
+          }
+          worksheet["!cols"] = sheet.headers.map((header, columnIndex) => {
+            const contentWidth = rows.reduce((width, row) =>
+              Math.max(width, String(row[columnIndex] ?? "").length), String(header).length);
+            return { wch: Math.min(Math.max(contentWidth + 2, 10), 255) };
+          });
+          XLSX.utils.book_append_sheet(workbook, worksheet, sheet.name);
+        }
+        XLSX.writeFile(workbook, "GST_Return_Consolidation.xlsx", { compression: true });
+      }
+
+      function renderFiles() {
+        fileList.innerHTML = parsedFiles.map(file => {
+          const message = file.error ? file.error : `${file.kind} · ${file.gstin} · FY ${file.year}`;
+          const state = file.error ? "error" : "success";
+          return `<li><span>${escapeHtml(file.fileName)}</span><span class="file-status ${state}">${escapeHtml(message)}</span></li>`;
+        }).join("");
+        clearButton.disabled = busy || parsedFiles.length === 0;
+      }
+
+      async function processFiles(fileCollection) {
+        if (busy) return;
+        const selected = [...fileCollection].filter(file => /\.pdf$/i.test(file.name) || file.type === "application/pdf");
+        if (!selected.length) {
+          status.textContent = "Choose one or more PDF files.";
+          status.className = "status error";
+          return;
+        }
+        const existing = new Set(parsedFiles.map(file => `${file.fileName}|${file.fileSize}|${file.lastModified}`));
+        const files = selected.filter(file => !existing.has(`${file.name}|${file.size}|${file.lastModified}`));
+        if (!files.length) {
+          status.textContent = "Those PDF files are already in the current selection.";
+          status.className = "status";
+          return;
+        }
+        busy = true;
+        exportButton.disabled = true;
+        clearButton.disabled = true;
+        renderFiles();
+        status.textContent = `Reading ${files.length} PDF file${files.length === 1 ? "" : "s"}…`;
+        status.className = "status";
+        for (const file of files) {
+          try {
+            parsedFiles.push({ ...await readPdf(file), fileSize: file.size, lastModified: file.lastModified });
+          } catch (error) {
+            parsedFiles.push({ fileName: file.name, fileSize: file.size, lastModified: file.lastModified, error: error.message || "Could not read this PDF." });
+          }
+          renderFiles();
+        }
+        busy = false;
+        let groups;
+        try {
+          groups = makeGroups();
+          workbookSheets = groups.length ? buildWorkbook(groups) : null;
+        } catch (error) {
+          workbookSheets = null;
+          exportButton.disabled = true;
+          clearButton.disabled = parsedFiles.length === 0;
+          status.textContent = `Could not prepare the workbook: ${error.message || "Unknown error."}`;
+          status.className = "status error";
+          return;
+        }
+        renderFiles();
+        renderPreview(groups);
+        const errors = parsedFiles.filter(file => file.error).length;
+        const valid = parsedFiles.length - errors;
+        if (!valid) {
+          status.textContent = "No valid return reports were found. Review the file errors above.";
+          status.className = "status error";
+        } else {
+          const missingPairs = groups.filter(group => !group.gstr3b || !group.gstr1).length;
+          const gstr1Mismatches = groups.filter(group =>
+            group.gstr1 && group.gstr1.breakup.difference.some(amount => Math.abs(amount) > 0.01)
+          ).length;
+          const rcmMismatches = groups.filter(group => {
+            const result = rcmAmounts(group.gstr3b);
+            return result && result.lines[4].some(amount => Math.abs(amount) > 0.01);
+          }).length;
+          const rcmStatus = rcmMismatches
+            ? ` ${rcmMismatches} RCM reconciliation${rcmMismatches === 1 ? "" : "s"} (3.1(d) vs 4A(2)+4A(3)) show a difference; see the RCM Reconciliation sheet.`
+            : "";
+          const tieOutStatus = gstr1Mismatches
+            ? ` ${gstr1Mismatches} GSTR-1/1A headwise total${gstr1Mismatches === 1 ? "" : "s"} differ from the PDF's bottom Total Liability; see the Breakup sheet.`
+            : " GSTR-1/1A headwise totals match each PDF's bottom Total Liability.";
+          status.textContent = `${valid} report${valid === 1 ? "" : "s"} read${errors ? `; ${errors} file${errors === 1 ? "" : "s"} need attention` : ""}.${missingPairs ? ` ${missingPairs} GSTIN/year combination${missingPairs === 1 ? " is" : "s are"} missing a matching report; those reconciliation values will be blank.` : " All reports are paired."}${tieOutStatus}${rcmStatus}`;
+          status.className = errors || missingPairs ? "status" : "status success";
+        }
+        exportButton.disabled = !workbookSheets;
+        clearButton.disabled = parsedFiles.length === 0;
+      }
+
+      filesInput.addEventListener("change", event => processFiles(event.target.files));
+      document.getElementById("clear-button").addEventListener("click", () => {
+        parsedFiles = [];
+        workbookSheets = null;
+        filesInput.value = "";
+        fileList.innerHTML = "";
+        preview.innerHTML = '<p class="empty">The extracted GSTINs and totals will appear here after the files are read.</p>';
+        status.textContent = "Select your GSTR-3B and GSTR-1 / GSTR-1A PDF files to begin.";
+        status.className = "status";
+        exportButton.disabled = true;
+        clearButton.disabled = true;
+      });
+      exportButton.addEventListener("click", () => {
+        if (!workbookSheets) return;
+        try {
+          downloadWorkbook(workbookSheets);
+          status.textContent = "Excel workbook download started.";
+          status.className = "status success";
+        } catch (error) {
+          status.textContent = `Excel export failed: ${error.message || "Unknown error."}`;
+          status.className = "status error";
+        }
+      });
+      for (const type of ["dragover", "drop"]) {
+        window.addEventListener(type, event => event.preventDefault());
+      }
+      dropZone.addEventListener("dragover", event => {
+        event.preventDefault();
+        dropZone.classList.add("dragging");
+      });
+      dropZone.addEventListener("dragleave", event => {
+        if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove("dragging");
+      });
+      dropZone.addEventListener("drop", event => {
+        event.preventDefault();
+        dropZone.classList.remove("dragging");
+        processFiles(event.dataTransfer.files);
+      });
+    })();
+  </script>
+</body>
+</html>
